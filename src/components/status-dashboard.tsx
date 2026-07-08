@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Webhook,
 } from "lucide-react";
+import Link from "next/link";
 
 import { getEnvironmentChecklist, getXApiMode } from "@/lib/env";
 
@@ -90,6 +91,21 @@ export function StatusDashboard() {
             <StatusMetric label="Prod env" value={`${configuredRequired}/${requiredTotal}`} />
           </div>
         </header>
+
+        <nav className="flex flex-wrap gap-2 text-sm">
+          <Link
+            className="inline-flex h-10 items-center rounded-md border border-zinc-700 bg-zinc-900 px-4 font-medium text-zinc-200"
+            href="/status"
+          >
+            Status
+          </Link>
+          <Link
+            className="inline-flex h-10 items-center rounded-md border border-zinc-700 px-4 font-medium text-zinc-400 transition hover:border-cyan-400/50 hover:text-cyan-200"
+            href="/reviews"
+          >
+            Reviews
+          </Link>
+        </nav>
 
         <section className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-5">

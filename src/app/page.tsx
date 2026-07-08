@@ -54,6 +54,9 @@ export default function Home() {
             <a className="transition hover:text-white" href="#security">
               Security
             </a>
+            <Link className="transition hover:text-white" href="/reviews">
+              Reviews
+            </Link>
             <a className="transition hover:text-white" href="https://github.com/TatianaSF/twittersf">
               GitHub
             </a>
@@ -64,6 +67,12 @@ export default function Home() {
               href="/status"
             >
               Status
+            </Link>
+            <Link
+              className="hidden rounded-md border border-white/20 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-white/40 hover:text-white sm:inline-flex"
+              href="/reviews"
+            >
+              Reviews
             </Link>
             <Link
               className="rounded-md bg-cyan-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-cyan-300"
