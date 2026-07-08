@@ -25,6 +25,14 @@ type IdRow = {
   id: number;
 };
 
+type PostActionMetadata = Record<string, unknown>;
+
+type PostSummaryRow = {
+  id: number;
+  x_post_id: string;
+  post_url: string;
+};
+
 export async function saveIncomingPost(
   event: NormalizedXPostEvent,
   source: string,
@@ -134,7 +142,7 @@ export async function recordPostAction(
   postId: number,
   actionType: string,
   source: string,
-  metadata: Record<string, unknown> = {},
+  metadata: PostActionMetadata = {},
 ): Promise<void> {
   if (!hasDatabaseUrl()) {
     return;
@@ -189,22 +197,68 @@ export async function updatePostSlackDelivery({
   });
 }
 
-export async function markPostSkipped(postId: number, source: string): Promise<void> {
+export type MarkPostSkippedResult =
+  | {
+      status: "updated";
+      postId: number;
+      xPostId: string;
+      postUrl: string;
+    }
+  | {
+      status: "not_found";
+      postId: number;
+    }
+  | {
+      status: "skipped";
+      reason: "database_unconfigured";
+      postId: number;
+    };
+
+export async function markPostSkipped({
+  metadata = {},
+  postId,
+  source,
+}: {
+  metadata?: PostActionMetadata;
+  postId: number;
+  source: string;
+}): Promise<MarkPostSkippedResult> {
   if (!hasDatabaseUrl()) {
-    return;
+    return {
+      status: "skipped",
+      reason: "database_unconfigured",
+      postId,
+    };
   }
 
   const sql = getSql();
 
-  await sql`
+  const rows = asRows<PostSummaryRow>(await sql`
     UPDATE posts
     SET
       processing_status = 'skipped',
       updated_at = now()
     WHERE id = ${postId}
-  `;
+    RETURNING id, x_post_id, post_url
+  `);
 
-  await recordPostAction(postId, "skipped", source);
+  if (rows.length === 0) {
+    return {
+      status: "not_found",
+      postId,
+    };
+  }
+
+  const row = rows[0];
+
+  await recordPostAction(postId, "skipped", source, metadata);
+
+  return {
+    status: "updated",
+    postId: row.id,
+    xPostId: row.x_post_id,
+    postUrl: row.post_url,
+  };
 }
 
 function asRows<T>(value: unknown): T[] {
