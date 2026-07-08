@@ -65,6 +65,12 @@ Apply the initial Neon schema from:
 migrations/001_initial.sql
 ```
 
+Or run it locally after pulling Vercel/Neon environment variables:
+
+```powershell
+npm run db:migrate -- --env-file .env.production.local
+```
+
 The `posts.x_post_id` unique constraint prevents duplicate Slack notifications for the same X post.
 
 ## Endpoints
