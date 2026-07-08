@@ -93,6 +93,16 @@ export function getEnvironmentChecklist(): EnvCheck[] {
       requiredFor: "Slack notification destination",
     },
     {
+      name: "REVIEWS_BASIC_AUTH_USERNAME",
+      configured: Boolean(getOptionalEnv("REVIEWS_BASIC_AUTH_USERNAME")),
+      requiredFor: "Protecting the internal /reviews dashboard",
+    },
+    {
+      name: "REVIEWS_BASIC_AUTH_PASSWORD",
+      configured: Boolean(getOptionalEnv("REVIEWS_BASIC_AUTH_PASSWORD")),
+      requiredFor: "Protecting the internal /reviews dashboard",
+    },
+    {
       name: "MOCK_WEBHOOK_SECRET",
       configured: Boolean(getOptionalEnv("MOCK_WEBHOOK_SECRET")),
       requiredFor: "Protecting mock webhook calls in production",

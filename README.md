@@ -14,6 +14,7 @@ X Activity API or mock fixture
 -> Human review
 -> Open original post in X
 -> Manual reply
+-> Mark review done
 ```
 
 ## Stack
@@ -46,6 +47,8 @@ Required for production persistence and notifications:
 - `SLACK_BOT_TOKEN`
 - `SLACK_SIGNING_SECRET`
 - `SLACK_CHANNEL_ID`
+- `REVIEWS_BASIC_AUTH_USERNAME`
+- `REVIEWS_BASIC_AUTH_PASSWORD`
 
 Development and future X client settings:
 
@@ -81,7 +84,11 @@ POST /api/webhooks/x
 GET  /api/mock/x-post
 POST /api/mock/x-post
 POST /api/slack/interactions
+GET  /reviews
 ```
+
+The internal `/reviews` dashboard is protected with Basic Auth in production when
+`REVIEWS_BASIC_AUTH_USERNAME` and `REVIEWS_BASIC_AUTH_PASSWORD` are configured.
 
 The mock endpoint accepts an empty `POST` body in development and uses the built-in fixture.
 
@@ -103,4 +110,5 @@ npm run build
 
 - Before live X production integration, verify the current official X Developer documentation for webhook registration, CRC validation, signature verification, subscriptions, access level, and pricing.
 - Slack signing verification is required for `/api/slack/interactions`.
+- `/reviews` should stay protected before live X production traffic is enabled.
 - The project should deploy on Vercel as a standard Next.js app.

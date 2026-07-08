@@ -36,6 +36,7 @@ type PostSummaryRow = {
 type CountRow = {
   total_posts: string | number;
   waiting_review: string | number;
+  replied_posts: string | number;
   skipped_posts: string | number;
   slack_notified: string | number;
   total_actions: string | number;
@@ -65,7 +66,7 @@ type ReviewActionRow = {
   created_at: string | Date;
 };
 
-export type ReviewStatusFilter = "all" | "received" | "slack_notified" | "skipped";
+export type ReviewStatusFilter = "all" | "received" | "slack_notified" | "replied" | "skipped";
 
 export type ReviewDashboardPost = {
   id: number;
@@ -100,6 +101,7 @@ export type ReviewDashboardData =
       counts: {
         totalPosts: number;
         waitingReview: number;
+        repliedPosts: number;
         skippedPosts: number;
         slackNotified: number;
         totalActions: number;
@@ -113,6 +115,7 @@ export type ReviewDashboardData =
       counts: {
         totalPosts: 0;
         waitingReview: 0;
+        repliedPosts: 0;
         skippedPosts: 0;
         slackNotified: 0;
         totalActions: 0;
@@ -349,6 +352,70 @@ export async function markPostSkipped({
   };
 }
 
+export type MarkPostManuallyRepliedResult =
+  | {
+      status: "updated";
+      postId: number;
+      xPostId: string;
+      postUrl: string;
+    }
+  | {
+      status: "not_found";
+      postId: number;
+    }
+  | {
+      status: "skipped";
+      reason: "database_unconfigured";
+      postId: number;
+    };
+
+export async function markPostManuallyReplied({
+  metadata = {},
+  postId,
+  source,
+}: {
+  metadata?: PostActionMetadata;
+  postId: number;
+  source: string;
+}): Promise<MarkPostManuallyRepliedResult> {
+  if (!hasDatabaseUrl()) {
+    return {
+      status: "skipped",
+      reason: "database_unconfigured",
+      postId,
+    };
+  }
+
+  const sql = getSql();
+
+  const rows = asRows<PostSummaryRow>(await sql`
+    UPDATE posts
+    SET
+      processing_status = 'replied',
+      updated_at = now()
+    WHERE id = ${postId}
+    RETURNING id, x_post_id, post_url
+  `);
+
+  if (rows.length === 0) {
+    return {
+      status: "not_found",
+      postId,
+    };
+  }
+
+  const row = rows[0];
+
+  await recordPostAction(postId, "manually_replied", source, metadata);
+
+  return {
+    status: "updated",
+    postId: row.id,
+    xPostId: row.x_post_id,
+    postUrl: row.post_url,
+  };
+}
+
 export async function getReviewDashboardData({
   filter = "all",
   limit = 30,
@@ -363,6 +430,7 @@ export async function getReviewDashboardData({
       counts: {
         totalPosts: 0,
         waitingReview: 0,
+        repliedPosts: 0,
         skippedPosts: 0,
         slackNotified: 0,
         totalActions: 0,
@@ -379,6 +447,7 @@ export async function getReviewDashboardData({
       SELECT
         COUNT(*) AS total_posts,
         COUNT(*) FILTER (WHERE processing_status = 'slack_notified') AS waiting_review,
+        COUNT(*) FILTER (WHERE processing_status = 'replied') AS replied_posts,
         COUNT(*) FILTER (WHERE processing_status = 'skipped') AS skipped_posts,
         (SELECT COUNT(*) FROM actions WHERE action_type = 'slack_notified') AS slack_notified,
         (SELECT COUNT(*) FROM actions) AS total_actions
@@ -434,6 +503,7 @@ export async function getReviewDashboardData({
     counts: {
       totalPosts: toNumber(counts.total_posts),
       waitingReview: toNumber(counts.waiting_review),
+      repliedPosts: toNumber(counts.replied_posts),
       skippedPosts: toNumber(counts.skipped_posts),
       slackNotified: toNumber(counts.slack_notified),
       totalActions: toNumber(counts.total_actions),

@@ -16,6 +16,7 @@ const workflow = [
   "The post is stored in Neon",
   "Slack gets a review message",
   "A human opens X and replies manually",
+  "The review is marked done",
 ];
 
 const features = [
@@ -91,7 +92,8 @@ export default function Home() {
           </h1>
           <p className="mt-7 max-w-2xl text-lg leading-8 text-zinc-300">
             A small compliant webhook service for monitoring selected X authors, storing new posts
-            in Neon, and sending a Slack review message with a direct link back to X.
+            in Neon, and sending a Slack review message with a direct link back to X. The internal
+            review dashboard is protected before live operations.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -169,6 +171,10 @@ export default function Home() {
                   Open in X
                 </button>
                 <button className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-emerald-400/60 text-base font-semibold text-emerald-300">
+                  Done
+                  <CheckCircle2 aria-hidden="true" size={20} />
+                </button>
+                <button className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-white/20 text-base font-semibold text-zinc-300 sm:col-span-2">
                   Skip
                   <ArrowUpRight aria-hidden="true" size={20} />
                 </button>

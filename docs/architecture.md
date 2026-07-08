@@ -6,6 +6,8 @@ TwitterSF monitors selected authors on X and notifies a private Slack channel wh
 
 Automatic X publishing is out of scope for the MVP. OpenAI reply generation is also paused for now.
 
+The internal `/reviews` dashboard is protected with Basic Auth in production. Reviewers can mark a post as manually replied, which closes the review loop without publishing anything to X.
+
 ## Implemented flow
 
 ```text
@@ -17,6 +19,7 @@ POST /api/webhooks/x
 -> skip duplicates
 -> send Slack Block Kit notification when Slack env is configured
 -> record actions in Neon
+-> mark skipped or manually replied from Slack or the review dashboard
 ```
 
 ## Development flow
@@ -32,7 +35,7 @@ POST /api/mock/x-post
 - `authors`: monitored X accounts and subscription metadata.
 - `posts`: received X posts with unique `x_post_id`.
 - `reply_drafts`: reserved for future manual or AI-assisted drafts.
-- `actions`: audit log for received, Slack notified, skipped, opened in X, and future events.
+- `actions`: audit log for received, Slack notified, skipped, opened in X, manually replied, and future events.
 
 ## Production verification still required
 

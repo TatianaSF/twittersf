@@ -1,7 +1,8 @@
 import { getOptionalEnv } from "@/lib/env";
-import { markPostSkipped, recordPostAction } from "@/lib/repository";
+import { markPostManuallyReplied, markPostSkipped, recordPostAction } from "@/lib/repository";
 import { verifySlackSignature } from "@/lib/security";
 import {
+  buildRepliedSlackMessage,
   buildSkippedSlackMessage,
   buildSlackActionMetadata,
   getPrimarySlackAction,
@@ -119,6 +120,47 @@ export async function POST(request: Request) {
     }
 
     return slackEphemeral("Skipped. Nothing will be published to X automatically.");
+  }
+
+  if (action.action_id === "mark_replied") {
+    const result = await markPostManuallyReplied({
+      metadata,
+      postId: actionValue.postId,
+      source: "slack-interaction",
+    });
+
+    if (result.status === "skipped") {
+      return slackEphemeral("Database is not configured, so this post could not be marked done.");
+    }
+
+    if (result.status === "not_found") {
+      return slackEphemeral("This post was not found in the review database.");
+    }
+
+    if (payload.response_url) {
+      const responseUrlResult = await postSlackResponseUrl({
+        responseUrl: payload.response_url,
+        body: buildRepliedSlackMessage({
+          payload,
+          postId: result.postId,
+          postUrl: result.postUrl,
+          xPostId: result.xPostId,
+        }),
+      });
+
+      if (responseUrlResult.status === "failed") {
+        await recordPostAction(result.postId, "slack_message_update_failed", "slack-interaction", {
+          error: responseUrlResult.error,
+          sourceAction: "mark_replied",
+        });
+
+        return slackEphemeral(
+          "Done. The database was updated, but Slack could not update the original message.",
+        );
+      }
+    }
+
+    return slackEphemeral("Done. Manual reply recorded.");
   }
 
   if (action.action_id === "open_in_x") {

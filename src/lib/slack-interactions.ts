@@ -241,6 +241,75 @@ export function buildSkippedSlackMessage({
   };
 }
 
+export function buildRepliedSlackMessage({
+  postId,
+  postUrl,
+  xPostId,
+  payload,
+}: {
+  postId: number;
+  postUrl: string;
+  xPostId: string;
+  payload: SlackInteractionPayload;
+}): SlackMessageResponse {
+  const repliedBy = payload.user?.id
+    ? `<@${payload.user.id}>`
+    : payload.user?.username
+      ? `@${escapeMrkdwn(payload.user.username)}`
+      : "a reviewer";
+  const actionValue = JSON.stringify({
+    postId,
+    xPostId,
+  });
+
+  return {
+    replace_original: true,
+    text: `X post marked replied by ${payload.user?.username ?? payload.user?.id ?? "reviewer"}`,
+    blocks: [
+      {
+        type: "header",
+        text: {
+          type: "plain_text",
+          text: "X post reviewed",
+          emoji: true,
+        },
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*Status*\nManual reply recorded by ${repliedBy}. Nothing was published automatically by TwitterSF.`,
+        },
+      },
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: `Internal post ID: \`${postId}\` | X post ID: \`${escapeMrkdwn(xPostId)}\``,
+          },
+        ],
+      },
+      {
+        type: "actions",
+        elements: [
+          {
+            type: "button",
+            text: {
+              type: "plain_text",
+              text: "Open in X",
+              emoji: true,
+            },
+            url: postUrl,
+            action_id: "open_in_x",
+            value: actionValue,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export async function postSlackResponseUrl({
   body,
   responseUrl,

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { markPostRepliedAction } from "@/app/reviews/actions";
 import type {
   ReviewDashboardAction,
   ReviewDashboardData,
@@ -25,6 +26,7 @@ const filters: Array<{
 }> = [
   { href: "/reviews", label: "All", value: "all" },
   { href: "/reviews?status=slack_notified", label: "Waiting", value: "slack_notified" },
+  { href: "/reviews?status=replied", label: "Done", value: "replied" },
   { href: "/reviews?status=skipped", label: "Skipped", value: "skipped" },
   { href: "/reviews?status=received", label: "Received", value: "received" },
 ];
@@ -73,7 +75,7 @@ export function ReviewsDashboard({ data }: { data: ReviewDashboardData }) {
           </nav>
         </header>
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <MetricCard
             icon={Database}
             label="Total posts"
@@ -88,8 +90,14 @@ export function ReviewsDashboard({ data }: { data: ReviewDashboardData }) {
           />
           <MetricCard
             icon={CheckCircle2}
-            label="Skipped"
+            label="Done"
             tone="emerald"
+            value={String(data.counts.repliedPosts)}
+          />
+          <MetricCard
+            icon={CheckCircle2}
+            label="Skipped"
+            tone="zinc"
             value={String(data.counts.skippedPosts)}
           />
           <MetricCard
@@ -254,6 +262,8 @@ function MetricCard({
 }
 
 function PostDetail({ post }: { post: ReviewDashboardPost }) {
+  const terminal = isTerminalStatus(post.processingStatus);
+
   return (
     <section className="rounded-lg border border-zinc-800 bg-zinc-950 p-5">
       <div className="mb-5 flex items-start justify-between gap-4">
@@ -282,15 +292,32 @@ function PostDetail({ post }: { post: ReviewDashboardPost }) {
           <InfoTile label="Slack" value={formatSlackDelivery(post)} />
         </div>
 
-        <a
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-cyan-400/45 bg-cyan-400/10 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-400/15"
-          href={post.postUrl}
-          rel="noreferrer"
-          target="_blank"
-        >
-          <ExternalLink aria-hidden="true" size={17} />
-          Open in X
-        </a>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <a
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-cyan-400/45 bg-cyan-400/10 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-400/15"
+            href={post.postUrl}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <ExternalLink aria-hidden="true" size={17} />
+            Open in X
+          </a>
+          {terminal ? (
+            <div className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-zinc-700 bg-zinc-900 text-sm font-semibold text-zinc-400">
+              <CheckCircle2 aria-hidden="true" size={17} />
+              {getTerminalLabel(post.processingStatus)}
+            </div>
+          ) : (
+            <form action={markPostRepliedAction}>
+              <input name="postId" type="hidden" value={post.id} />
+              <input name="xPostId" type="hidden" value={post.xPostId} />
+              <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-emerald-400/45 bg-emerald-400/10 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/15">
+                <CheckCircle2 aria-hidden="true" size={17} />
+                Mark replied
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -339,8 +366,10 @@ function AuditTrail({ actions }: { actions: ReviewDashboardAction[] }) {
 function StatusBadge({ status }: { status: string }) {
   const normalized = status.replace(/_/g, " ");
   const className =
-    status === "skipped"
+    status === "replied"
       ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"
+      : status === "skipped"
+        ? "border-zinc-700 bg-zinc-900 text-zinc-300"
       : status === "slack_notified"
         ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
         : "border-zinc-700 bg-zinc-900 text-zinc-300";
@@ -399,4 +428,12 @@ function formatMetadata(metadata: Record<string, unknown>): string {
     .slice(0, 4)
     .map(([key, value]) => `${key}: ${String(value)}`)
     .join(" | ");
+}
+
+function isTerminalStatus(status: string): boolean {
+  return status === "replied" || status === "skipped";
+}
+
+function getTerminalLabel(status: string): string {
+  return status === "replied" ? "Reply recorded" : "Skipped";
 }

@@ -132,6 +132,17 @@ function buildPostBlocks(event: NormalizedXPostEvent, postId: number) {
           type: "button",
           text: {
             type: "plain_text",
+            text: "Done",
+            emoji: true,
+          },
+          style: "primary",
+          action_id: "mark_replied",
+          value,
+        },
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
             text: "Skip",
             emoji: true,
           },

@@ -19,6 +19,8 @@ const productionRequired = new Set([
   "SLACK_BOT_TOKEN",
   "SLACK_SIGNING_SECRET",
   "SLACK_CHANNEL_ID",
+  "REVIEWS_BASIC_AUTH_USERNAME",
+  "REVIEWS_BASIC_AUTH_PASSWORD",
 ]);
 
 const endpoints = [
@@ -53,6 +55,7 @@ const workflow = [
   "Notify Slack",
   "Human opens X",
   "Manual reply only",
+  "Mark review done",
 ];
 
 export function StatusDashboard() {
@@ -144,7 +147,7 @@ export function StatusDashboard() {
             <div className="space-y-3 text-sm text-zinc-300">
               <Capability status="ready" text="Authors and posts schema prepared" />
               <Capability status="ready" text="Unique X Post ID prevents duplicate notifications" />
-              <Capability status="ready" text="Actions table records received, Slack, skip, and open events" />
+              <Capability status="ready" text="Actions table records received, Slack, open, skip, and manual reply events" />
               <Capability status="paused" text="Reply draft generation is intentionally disabled" />
             </div>
           </div>
